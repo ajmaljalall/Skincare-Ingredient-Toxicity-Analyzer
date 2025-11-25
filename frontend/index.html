@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Skin Ingredient Analyzer — AI Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      background: #fff;
+      color: #111;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 80px;
+      overflow-x: hidden;
+    }
+
+    h2 {
+      font-size: 30px;
+      font-weight: 700;
+      color: #e63946;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    h3 {
+      color: #333;
+      margin-top: 30px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    textarea, input[type="file"] {
+      width: 100%;
+      max-width: 600px;
+      padding: 14px 16px;
+      margin-top: 10px;
+      border: none;
+      background: #f9f9f9;
+      border-radius: 16px;
+      font-size: 15px;
+      box-shadow: inset 4px 4px 8px #e0e0e0, inset -4px -4px 8px #ffffff;
+      transition: all 0.3s ease;
+    }
+
+    textarea:focus, input[type="file"]:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(230,57,70,0.2);
+    }
+
+    button {
+      padding: 12px 26px;
+      margin: 12px 6px;
+      background: #e63946;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(230,57,70,0.3);
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      background: #ff4f59;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(230,57,70,0.4);
+    }
+
+    #results {
+      width: 100%;
+      max-width: 700px;
+      margin-top: 30px;
+      border-top: 2px solid #f2f2f2;
+      padding-top: 20px;
+    }
+
+    .ingredient {
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin: 10px 0;
+      font-weight: 500;
+      transition: 0.3s;
+    }
+
+    .safe { background: #e9fff0; }
+    .caution { background: #fff8e6; }
+    .harmful { background: #ffe6e6; }
+
+    /* --- AI Roadmap --- */
+    .roadmap {
+      position: fixed;
+      top: 50%;
+      right: 40px;
+      transform: translateY(-50%);
+      background: white;
+      border-left: 4px solid #e63946;
+      padding: 22px 18px;
+      border-radius: 16px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.1);
+      width: 250px;
+      transition: all 0.6s ease;
+      opacity: 0;
+      transform: translateY(-50%) translateX(300px);
+    }
+
+    .roadmap.show {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    .road-step {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+      opacity: 0.5;
+      transition: all 0.6s ease;
+      font-weight: 500;
+    }
+
+    .road-step.active {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ccc;
+      margin-right: 10px;
+      transition: background 0.3s ease, transform 0.3s ease;
+    }
+
+    .active .dot {
+      background: #e63946;
+      box-shadow: 0 0 8px rgba(230,57,70,0.6);
+      transform: scale(1.3);
+    }
+
+    /* --- AI Thinking Animation --- */
+    .ai-bot {
+      margin: 40px 0 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .ai-circle {
+      width: 90px;
+      height: 90px;
+      border: 4px solid #e63946;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: pulse 2s infinite ease-in-out;
+      background: #fff;
+      box-shadow: 0 8px 20px rgba(230,57,70,0.2);
+    }
+
+    .ai-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e63946;
+      animation: bounce 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.1); opacity: 0.6; }
+      100% { transform: scale(1); opacity: 0.9; }
+    }
+
+    @keyframes bounce {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-10px); }
+    }
+
+    /* Verdict Box */
+    .verdict-box {
+      margin-top: 20px;
+      padding: 16px;
+      border: 2px solid #e63946;
+      border-radius: 14px;
+      text-align: center;
+      font-weight: 600;
+      background: #fff7f7;
+    }
+
+  </style>
+</head>
+<body>
+  <h2>Skin Ingredient Analyzer — AI Demo</h2>
+
+  <div class="ai-bot">
+    <div class="ai-circle">
+      <div class="ai-dot"></div>
+    </div>
+    <p style="color:#555; font-weight:500;">AI Model is ready to analyze 🧠</p>
+  </div>
+
+  <h3>Paste Ingredients</h3>
+  <textarea id="ingredients" rows="4" placeholder="Water, Methylparaben, Fragrance, ..."></textarea>
+  <button onclick="parseList()">Analyze</button>
+
+  <h3>Or Upload Label Image (OCR)</h3>
+  <input type="file" id="imgfile" accept="image/*"/>
+  <button onclick="uploadImage()">Scan & Analyze</button>
+
+  <h3>Results</h3>
+  <div id="results"></div>
+
+  <!-- Dynamic Roadmap -->
+  <div class="roadmap" id="roadmap">
+    <div class="road-step active" id="step1"><div class="dot"></div> AI Model Trained</div>
+    <div class="road-step" id="step2"><div class="dot"></div> Converting Image to Text (OCR)</div>
+    <div class="road-step" id="step3"><div class="dot"></div> Analyzing Ingredient Data</div>
+    <div class="road-step" id="step4"><div class="dot"></div> Results Ready</div>
+  </div>
+
+<script>
+const API_URL = "http://127.0.0.1:5000";
+
+function showRoadmap() {
+  document.getElementById('roadmap').classList.add('show');
+}
+
+function setActiveStep(stepNum){
+    for(let i=1;i<=4;i++){
+        document.getElementById(`step${i}`).classList.remove('active');
+    }
+    document.getElementById(`step${stepNum}`).classList.add('active');
+}
+
+async function parseList(){
+    showRoadmap();
+    setActiveStep(3);
+    const text = document.getElementById('ingredients').value;
+    if(!text.trim()) return alert("Paste ingredient list");
+
+    const res = await fetch(`${API_URL}/api/parse`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ text })
+    });
+    const j = await res.json();
+    setActiveStep(4);
+    showResults(j);
+}
+
+async function uploadImage(){
+    const fileEl = document.getElementById('imgfile');
+    if(fileEl.files.length===0) return alert("Choose image first");
+
+    showRoadmap();
+    setActiveStep(2);
+
+    const fd = new FormData();
+    fd.append('image', fileEl.files[0]);
+    const res = await fetch(`${API_URL}/api/ocr`, { method:'POST', body: fd });
+    const j = await res.json();
+
+    document.getElementById('ingredients').value = j.ocr_text || "";
+
+    if(j.ingredients){
+        setActiveStep(3);
+        const res2 = await fetch(`${API_URL}/api/parse`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ text: j.ocr_text })
+        });
+        const parsed = await res2.json();
+        setActiveStep(4);
+        showResults(parsed);
+    } else {
+        alert("No ingredients detected.");
+    }
+}
+
+function showResults(data){
+    const container = document.getElementById('results');
+    container.innerHTML = "";
+
+    data.ingredients.forEach(it=>{
+        const div = document.createElement("div");
+        const name = it.ingredient || "Unknown";
+        const level = it.toxicity_level || "N/A";
+        let cls = "safe";
+        if(level.toLowerCase() === "high") cls = "harmful";
+        else if(level.toLowerCase() === "medium") cls = "caution";
+
+        div.className = "ingredient " + cls;
+        div.innerHTML = `<strong>${name}</strong> — Toxicity Level: ${level}`;
+        container.appendChild(div);
+    });
+
+    if(data.product_verdict){
+        const verdict = document.createElement("div");
+        verdict.className = "verdict-box";
+        verdict.innerHTML = `<strong>Overall Verdict:</strong> ${data.product_verdict}`;
+        container.appendChild(verdict);
+    }
+}
+</script>
+</body>
+</html>
